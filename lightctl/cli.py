@@ -61,6 +61,18 @@ def main():
 
     action = sys.argv[1]
     try:
+        if action == "watch_pair_list":
+            result = send({"action": "watch_pair_list"})
+        elif action == "watch_pair_approve":
+            if len(sys.argv) < 4:
+                print("usage: python -m lightctl.cli watch_pair_approve DEVICE_ID CODE")
+                sys.exit(1)
+            result = send({"action": "watch_pair_approve", "device_id": sys.argv[2], "code": sys.argv[3]})
+        elif action == "watch_pair_revoke":
+            if len(sys.argv) < 3:
+                print("usage: python -m lightctl.cli watch_pair_revoke DEVICE_ID")
+                sys.exit(1)
+            result = send({"action": "watch_pair_revoke", "device_id": sys.argv[2]})
         if action == "set_brightness":
             result = send({"action": "set_brightness", "value": int(sys.argv[2])})
         elif action == "set_white":
