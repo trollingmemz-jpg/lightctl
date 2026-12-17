@@ -68,7 +68,7 @@ def main():
                 return
             print("\nPending LightWatch requests:")
             for i, item in enumerate(pending, 1):
-                print(f"  {i}. {item.get('name', 'LightWatch')}  [{item.get('device_id')}]  code: {item.get('code')}")
+                print(f"  {i}. {item.get('name', 'LightWatch')}  [{item.get('device_id')}]")
             choice = input("\nSelect watch number (or q): ").strip()
             if choice.lower() == "q":
                 return
