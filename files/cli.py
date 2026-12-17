@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""
+Tiny client for the lightctl daemon's control socket. Bind these to KDE
+global shortcuts (System Settings -> Shortcuts -> Custom Shortcuts) the
+same way you'd bind volume up/down, e.g.:
+
+    python -m lightctl.cli brightness_up
+    python -m lightctl.cli brightness_down
+    python -m lightctl.cli toggle
+    python -m lightctl.cli set_brightness 50
+    python -m lightctl.cli set_white            # current brightness, neutral
+    python -m lightctl.cli set_white 80 15      # 80%, warm
+    python -m lightctl.cli set_white 100 85     # 100%, cool
+    python -m lightctl.cli visualizer_toggle    # audio visualiser on/off
+    python -m lightctl.cli visualizer_start
+    python -m lightctl.cli visualizer_stop
+    python -m lightctl.cli visualizer_status
+"""
+
+import json
+import os
+import socket
+import sys
+
+SOCK_PATH = os.path.expanduser("~/.local/run/lightctl/lightctl.sock")
+
+# 10s, not 3s: a rule action (flash loop, restore) holds the daemon's
+# device lock for several seconds. A 3s timeout made shortcuts silently
+# give up mid-automation, so the bulb changed but the CLI printed nothing
+# useful and the daemon logged a BrokenPipeError trying to reply.
+SOCK_TIMEOUT = 10
+
+
+def send(cmd):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(SOCK_TIMEOUT)
+    s.connect(SOCK_PATH)
+    s.sendall(json.dumps(cmd).encode())
+    resp = s.recv(4096).decode()
+    s.close()
+    return json.loads(resp) if resp else {}
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+
+    action = sys.argv[1]
+    try:
+        if action == "set_brightness":
+            result = send({"action": "set_brightness", "value": int(sys.argv[2])})
+        elif action == "set_white":
+            cmd = {"action": "set_white"}
+            if len(sys.argv) > 2:
+                cmd["brightness"] = int(sys.argv[2])
+            if len(sys.argv) > 3:
+                cmd["temp_percent"] = int(sys.argv[3])
+            result = send(cmd)
+        elif action in ("brightness_up", "brightness_down", "toggle",
+                        "visualizer_start", "visualizer_stop",
+                        "visualizer_toggle", "visualizer_status"):
+            result = send({"action": action})
+        else:
+            print(f"unknown action: {action}")
+            sys.exit(1)
+    except socket.timeout:
+        print("lightctl daemon didn't respond in time (systemctl --user status lightctl)")
+        sys.exit(1)
+    except (ConnectionRefusedError, FileNotFoundError):
+        print("lightctl daemon isn't running (systemctl --user status lightctl)")
+        sys.exit(1)
+
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

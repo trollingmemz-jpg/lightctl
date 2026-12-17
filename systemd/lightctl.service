@@ -1,0 +1,14 @@
+[Unit]
+Description=lightctl - Tuya bulb automation daemon
+After=network-online.target
+
+[Service]
+# Adjust the ExecStart path if you install into a venv elsewhere.
+ExecStart=%h/.local/share/lightctl/venv/bin/python -m lightctl.daemon
+Restart=on-failure
+RestartSec=3
+Environment=LIGHTCTL_CONFIG=%h/.config/lightctl/config.yaml
+Environment=LIGHTCTL_RULES=%h/.config/lightctl/rules.yaml
+
+[Install]
+WantedBy=default.target

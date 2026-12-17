@@ -1,0 +1,36 @@
+{
+    "timestamp": 1789693073.8811483,
+    "devices": [
+        {
+            "id": "bf9671740f5c31a59crin0",
+            "ip": "192.168.0.18",
+            "active": 2,
+            "encrypt": true,
+            "productKey": "key8u54q9dtru5jw",
+            "token": true,
+            "wf_cfg": true,
+            "name": "SmartBulb 5C H",
+            "key": "zyy=EnP-'TsQIIa8",
+            "mac": "50:8a:06:23:3e:a8",
+            "ability": 0,
+            "dev_type": "default",
+            "err": "",
+            "type": "default",
+            "dps": {
+                "dps": {
+                    "20": true,
+                    "21": "white",
+                    "22": 1000,
+                    "23": 1000,
+                    "24": "01260000000a",
+                    "25": "05464601000003e803e800000000464601007803e803e80000000046460100f003e803e800000000464601003d03e803e80000000046460100ae03e803e800000000464601011303e803e800000000",
+                    "26": 0,
+                    "34": false,
+                    "41": true
+                }
+            },
+            "origin": "broadcast",
+            "ver": "3.4"
+        }
+    ]
+}

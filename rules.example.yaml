@@ -1,0 +1,53 @@
+# Copy to ~/.config/lightctl/rules.yaml and edit freely - the daemon reads
+# this fresh on every restart (systemctl --user restart lightctl).
+#
+# event: one of
+#   cups.job_completed / cups.job_error   (from cups_monitor.py)
+#   notification                          (from notify_listener.py; match on
+#                                          app_name / summary / body / urgency,
+#                                          add "_contains" to a key for substring match)
+#
+# action.type: flash | pulse | set_color
+#   restore: true -> puts the bulb back to whatever it was showing before
+#             the automation ran, once it's done
+
+rules:
+  - name: print_error
+    event: cups.job_error
+    action:
+      type: flash
+      color: [255, 0, 0]
+      times: 5
+      interval_ms: 400
+      restore: true
+
+  - name: print_complete
+    event: cups.job_completed
+    action:
+      type: pulse
+      color: [0, 255, 0]
+      duration_ms: 2000
+      restore: true
+
+  - name: critical_notification
+    event: notification
+    match:
+      urgency: critical
+    action:
+      type: flash
+      color: [255, 0, 0]
+      times: 3
+      interval_ms: 300
+      restore: true
+
+  - name: discord_mention
+    event: notification
+    match:
+      app_name_contains: discord
+      summary_contains: "@"
+    action:
+      type: set_color
+      color: [88, 101, 242]
+      brightness: 60
+      duration_ms: 3000
+      restore: true

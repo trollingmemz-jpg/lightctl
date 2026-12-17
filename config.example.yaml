@@ -1,0 +1,25 @@
+# Copy to ~/.config/lightctl/config.yaml and fill in your device details.
+# Get id/ip/local_key with tinytuya's setup wizard:
+#   python -m tinytuya wizard
+# (requires a free developer account at https://iot.tuya.com linked to the
+# Smart Life / Tuya Smart app account your bulb is registered under)
+
+device:
+  id: "your-device-id"
+  ip: "192.168.0.XXX"     # or omit / leave as Auto if IP changes (adds discovery delay)
+  local_key: "your-local-key"
+  version: 3.3            # try 3.3 first; some newer bulbs need 3.4 or 3.5
+  bulb_type: ""           # leave blank to auto-detect; tinytuya supports A/B/C if it guesses wrong
+
+brightness:
+  step_percent: 10        # how much brightness_up/down shortcuts move per press
+  min_percent: 1
+  max_percent: 100
+  osd:
+    enabled: true
+    timeout_ms: 1500
+
+cups:
+  enabled: true
+  poll_interval_seconds: 2
+  printers: []             # empty = watch all printers; or e.g. ["Brother_HL-L2350DW"]

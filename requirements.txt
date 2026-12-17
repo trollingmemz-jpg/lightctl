@@ -1,0 +1,4 @@
+tinytuya
+pyyaml
+pycups
+PyQt5
