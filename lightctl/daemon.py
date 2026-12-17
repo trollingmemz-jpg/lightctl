@@ -23,6 +23,7 @@ from .device import Light
 from .osd import send_update as send_osd_update
 from .rules import RuleEngine
 from .visualizer import Visualizer
+from .network import LightWatchServer, WatchRegistry
 
 SOCK_PATH = os.path.expanduser("~/.local/run/lightctl/lightctl.sock")
 # The GUI writes its dropdown choice here; the power shortcut follows it.
@@ -83,7 +84,14 @@ def main():
     # (GLib's default main context is picky about which thread iterates it;
     # running it as a background thread alongside another blocking loop
     # was silently swallowing dispatched messages.)
-    threading.Thread(target=run_control_socket, args=(lights, light, engine, config, viz), daemon=True).start()
+    registry = WatchRegistry()
+    threading.Thread(
+        target=run_watch_api,
+        args=(registry, lights, light, engine, config, viz),
+        daemon=True,
+    ).start()
+
+    threading.Thread(target=run_control_socket, args=(lights, light, engine, config, viz, registry), daemon=True).start()
 
     # Pre-warm the OSD server so the first brightness keypress isn't
     # paying ~300ms of PyQt5 import + QApplication startup.
@@ -101,7 +109,18 @@ def main():
         threading.Event().wait()
 
 
-def run_control_socket(lights, light, engine, config, viz):
+def run_watch_api(registry, lights, light, engine, config, viz):
+    port = int(config.get("watch", {}).get("port", 8780))
+    server = LightWatchServer(
+        "0.0.0.0",
+        port,
+        registry,
+        lambda cmd: handle_command(cmd, lights, light, engine, viz, False, 0, registry),
+    )
+    server.start()
+
+
+def run_control_socket(lights, light, engine, config, viz, registry=None):
     os.makedirs(os.path.dirname(SOCK_PATH), exist_ok=True)
     if os.path.exists(SOCK_PATH):
         os.remove(SOCK_PATH)
@@ -121,7 +140,7 @@ def run_control_socket(lights, light, engine, config, viz):
             data = conn.recv(4096).decode().strip()
             try:
                 cmd = json.loads(data)
-                response = handle_command(cmd, lights, light, engine, viz, osd_enabled, osd_timeout)
+                response = handle_command(cmd, lights, light, engine, viz, osd_enabled, osd_timeout, registry)
             except Exception as e:
                 import traceback
                 print(f"[daemon] command failed: {data!r}")
@@ -187,8 +206,25 @@ def blink_light(light, gap=0.18):
         light.bulb.turn_on()
 
 
-def handle_command(cmd, lights, default_light, engine, viz, osd_enabled, osd_timeout):
+def handle_command(cmd, lights, default_light, engine, viz, osd_enabled, osd_timeout, registry=None):
     action = cmd.get("action")
+
+    if action == "watch_pair_list":
+        return {
+            "ok": True,
+            "pending": registry.pending_list() if registry else [],
+            "paired": registry.paired_list() if registry else [],
+        }
+
+    if action == "watch_pair_approve":
+        if not registry:
+            return {"ok": False, "error": "watch pairing unavailable"}
+        return registry.approve(cmd["device_id"], cmd["code"])
+
+    if action == "watch_pair_revoke":
+        if not registry:
+            return {"ok": False, "error": "watch pairing unavailable"}
+        return registry.revoke(cmd["device_id"])
 
     if action == "sakura_frame":
         return viz.sakura_frame(cmd["colour"], cmd["level"], cmd["devices"])
