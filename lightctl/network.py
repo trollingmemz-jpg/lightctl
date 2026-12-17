@@ -49,14 +49,20 @@ class WatchRegistry:
             self.devices[device_id] = {
                 "name": req["name"],
                 "token": token,
+                "bootstrap_code": str(code),
             }
             self.pending.pop(device_id, None)
             self._save()
             return {"ok": True, "status": "paired"}
 
-    def status(self, device_id):
+    def status(self, device_id, code=None):
         with self.lock:
             if device_id in self.devices:
+                d = self.devices[device_id]
+                if code is not None and str(d.get("bootstrap_code", "")) == str(code):
+                    token = d.pop("bootstrap_code", None)
+                    self._save()
+                    return {"ok": True, "status": "paired", "token": d["token"]}
                 return {"ok": True, "status": "paired"}
             if device_id in self.pending:
                 return {"ok": True, "status": "pending"}
@@ -128,7 +134,7 @@ class LightWatchServer:
                         ))
 
                     if self.path == "/pair/status":
-                        return self.reply(200, registry.status(data.get("device_id")))
+                        return self.reply(200, registry.status(data.get("device_id"), data.get("code")))
 
                     if self.path == "/command":
                         device_id = data.pop("_device_id", None)
