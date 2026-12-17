@@ -61,7 +61,30 @@ def main():
 
     action = sys.argv[1]
     try:
-        if action == "watch_pair_list":
+        if action == "watch_pair":
+            pending = send({"action": "watch_pair_list"}).get("pending", [])
+            if not pending:
+                print("No pending LightWatch pairing requests.")
+                return
+            print("\nPending LightWatch requests:")
+            for i, item in enumerate(pending, 1):
+                print(f"  {i}. {item.get('name', 'LightWatch')}  [{item.get('device_id')}]  code: {item.get('code')}")
+            choice = input("\nSelect watch number (or q): ").strip()
+            if choice.lower() == "q":
+                return
+            try:
+                item = pending[int(choice) - 1]
+            except (ValueError, IndexError):
+                print("Invalid selection.")
+                sys.exit(1)
+            code = input(f"Pairing code for {item.get('name', 'LightWatch')}: ").strip()
+            result = send({
+                "action": "watch_pair_approve",
+                "device_id": item["device_id"],
+                "code": code,
+            })
+            print(json.dumps(result))
+        elif action == "watch_pair_list":
             result = send({"action": "watch_pair_list"})
         elif action == "watch_pair_approve":
             if len(sys.argv) < 4:
